@@ -1,6 +1,23 @@
 import { authClient } from "./auth-client";
 
-const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+function getBaseUrl() {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  }
+
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "https://moholla-server.vercel.app";
+    }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return "https://moholla-server.vercel.app";
+  }
+
+  return "http://localhost:5000";
+}
 
 export class ApiError extends Error {
   constructor(message, status, errors) {
@@ -11,6 +28,7 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = "GET", body, auth = false } = {}) {
+  const base = getBaseUrl();
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
 
@@ -22,7 +40,7 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
 
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -30,7 +48,7 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
     });
   } catch {
     const isLocalBackendInProd =
-      typeof window !== "undefined" && window.location.protocol === "https:" && BASE.includes("localhost");
+      typeof window !== "undefined" && window.location.protocol === "https:" && base.includes("localhost");
     if (isLocalBackendInProd) {
       console.error(
         "[API Error] Your live Vercel site is trying to reach http://localhost:5000. Please deploy your backend server and set NEXT_PUBLIC_API_URL in your Vercel Environment Variables to your live backend URL."
@@ -39,7 +57,7 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
     throw new ApiError(
       isLocalBackendInProd
         ? "Could not reach the backend server. Please configure NEXT_PUBLIC_API_URL on Vercel with your live backend server URL."
-        : "Could not reach the server. Make sure the backend server is running on port 5000.",
+        : "Could not reach the server. Make sure the backend server is running.",
       0
     );
   }

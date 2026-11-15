@@ -19,7 +19,7 @@ function getDaysRemaining(dateString) {
 
 // A notice-board style ticket for the soonest event in the database with interactive quick share and countdown.
 export default function NextUp() {
-  const { data, loading } = useLoad(() => api.listEvents({ limit: 1 }), []);
+  const { data, loading, error, reload } = useLoad(() => api.listEvents({ limit: 1 }), []);
   const [copied, setCopied] = useState(false);
   const event = data?.[0];
 
@@ -36,6 +36,16 @@ export default function NextUp() {
   };
 
   if (loading) return <div className="skeleton h-80 w-full rounded-2xl" aria-hidden="true" />;
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-error/40 bg-base-100 p-8 text-center shadow-sm">
+        <p className="font-bold text-error">Could not load the next drive.</p>
+        <p className="mt-1 text-sm text-base-content/70">{error}</p>
+        <button onClick={reload} className="btn btn-primary btn-sm mt-4 px-6 rounded-xl">Try again</button>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
