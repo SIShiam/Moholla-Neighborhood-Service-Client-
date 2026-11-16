@@ -1,23 +1,10 @@
+
 import { authClient } from "./auth-client";
 
-function getBaseUrl() {
-  if (process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-  }
-
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host !== "localhost" && host !== "127.0.0.1") {
-      return "https://moholla-server.vercel.app";
-    }
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    return "https://moholla-server.vercel.app";
-  }
-
-  return "http://localhost:5000";
-}
+// Live backend URL will come from environment variables
+const BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(message, status, errors) {
@@ -27,20 +14,33 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, auth = false } = {}) {
-  const base = getBaseUrl();
+async function request(
+  path,
+  { method = "GET", body, auth = false } = {}
+) {
   const headers = {};
-  if (body) headers["Content-Type"] = "application/json";
+
+  if (body) {
+    headers["Content-Type"] = "application/json";
+  }
 
   if (auth) {
     const { data } = await authClient.token();
-    if (!data?.token) throw new ApiError("Your session has expired. Please sign in again.", 401);
+
+    if (!data?.token) {
+      throw new ApiError(
+        "Your session has expired. Please sign in again.",
+        401
+      );
+    }
+
     headers.Authorization = `Bearer ${data.token}`;
   }
 
   let res;
+
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await fetch(`${BASE}${path}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -48,41 +48,88 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
     });
   } catch {
     const isLocalBackendInProd =
-      typeof window !== "undefined" && window.location.protocol === "https:" && base.includes("localhost");
+      typeof window !== "undefined" &&
+      window.location.protocol === "https:" &&
+      BASE.includes("localhost");
+
     if (isLocalBackendInProd) {
       console.error(
-        "[API Error] Your live Vercel site is trying to reach http://localhost:5000. Please deploy your backend server and set NEXT_PUBLIC_API_URL in your Vercel Environment Variables to your live backend URL."
+        "[API Error] Your live Vercel site is trying to reach localhost. Please configure NEXT_PUBLIC_API_URL with your live backend URL."
       );
     }
+
     throw new ApiError(
       isLocalBackendInProd
         ? "Could not reach the backend server. Please configure NEXT_PUBLIC_API_URL on Vercel with your live backend server URL."
-        : "Could not reach the server. Make sure the backend server is running.",
+        : "Could not reach the server. Make sure the backend server is running on port 5000.",
       0
     );
   }
 
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(json?.message || "Something went wrong. Please try again.", res.status, json?.errors);
+
+  if (!res.ok) {
+    throw new ApiError(
+      json?.message || "Something went wrong. Please try again.",
+      res.status,
+      json?.errors
+    );
+  }
+
   return json;
 }
 
 export const api = {
   listEvents: ({ limit, search, type } = {}) => {
     const params = new URLSearchParams();
+
     if (limit) params.set("limit", limit);
     if (search) params.set("search", search);
     if (type) params.set("type", type);
+
     const query = params.toString();
+
     return request(`/events${query ? `?${query}` : ""}`);
   },
+
   getEvent: (id) => request(`/events/${id}`),
-  createEvent: (body) => request("/events", { method: "POST", body, auth: true }),
-  updateEvent: (id, body) => request(`/events/${id}`, { method: "PUT", body, auth: true }),
-  deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE", auth: true }),
+
+  createEvent: (body) =>
+    request("/events", {
+      method: "POST",
+      body,
+      auth: true,
+    }),
+
+  updateEvent: (id, body) =>
+    request(`/events/${id}`, {
+      method: "PUT",
+      body,
+      auth: true,
+    }),
+
+  deleteEvent: (id) =>
+    request(`/events/${id}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+
   myEvents: () => request("/my-events", { auth: true }),
-  joinEvent: (id) => request(`/events/${id}/join`, { method: "POST", auth: true }),
-  leaveEvent: (id) => request(`/events/${id}/join`, { method: "DELETE", auth: true }),
-  membership: (id) => request(`/events/${id}/membership`, { auth: true }),
+
+  joinEvent: (id) =>
+    request(`/events/${id}/join`, {
+      method: "POST",
+      auth: true,
+    }),
+
+  leaveEvent: (id) =>
+    request(`/events/${id}/join`, {
+      method: "DELETE",
+      auth: true,
+    }),
+
+  membership: (id) =>
+    request(`/events/${id}/membership`, { auth: true }),
+
   joinedEvents: () => request("/joined", { auth: true }),
 };
