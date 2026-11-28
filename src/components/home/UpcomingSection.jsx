@@ -39,10 +39,12 @@ export default function UpcomingSection() {
         </FadeUp>
 
         {/* Quick filter pills */}
-        <FadeUp delay={100} className="mt-8 flex flex-wrap items-center gap-2">
+        <FadeUp delay={100} className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter upcoming events by category">
           {filterTabs.map((tab) => (
             <button
               key={tab}
+              role="tab"
+              aria-selected={activeType === tab}
               onClick={() => setActiveType(tab)}
               className={`rounded-full px-5 py-2 text-xs font-bold transition-all duration-300 hover:scale-105 active:scale-95 ${
                 activeType === tab
