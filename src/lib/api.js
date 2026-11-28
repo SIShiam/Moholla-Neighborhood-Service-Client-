@@ -1,10 +1,24 @@
 
 import { authClient } from "./auth-client";
 
-// Live backend URL will come from environment variables
-const BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+function getBaseUrl() {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  }
+
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "https://moholla-server.vercel.app";
+    }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return "https://moholla-server.vercel.app";
+  }
+
+  return "http://localhost:5000";
+}
 
 export class ApiError extends Error {
   constructor(message, status, errors) {
@@ -18,6 +32,7 @@ async function request(
   path,
   { method = "GET", body, auth = false } = {}
 ) {
+  const base = getBaseUrl();
   const headers = {};
 
   if (body) {
@@ -25,22 +40,28 @@ async function request(
   }
 
   if (auth) {
-    const { data } = await authClient.token();
+    let token = null;
+    try {
+      const res = await authClient.token();
+      token = res?.data?.token;
+    } catch (e) {
+      console.warn("[Auth token fetch error]:", e);
+    }
 
-    if (!data?.token) {
+    if (!token) {
       throw new ApiError(
         "Your session has expired. Please sign in again.",
         401
       );
     }
 
-    headers.Authorization = `Bearer ${data.token}`;
+    headers.Authorization = `Bearer ${token}`;
   }
 
   let res;
 
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -50,7 +71,7 @@ async function request(
     const isLocalBackendInProd =
       typeof window !== "undefined" &&
       window.location.protocol === "https:" &&
-      BASE.includes("localhost");
+      base.includes("localhost");
 
     if (isLocalBackendInProd) {
       console.error(
@@ -61,7 +82,7 @@ async function request(
     throw new ApiError(
       isLocalBackendInProd
         ? "Could not reach the backend server. Please configure NEXT_PUBLIC_API_URL on Vercel with your live backend server URL."
-        : "Could not reach the server. Make sure the backend server is running on port 5000.",
+        : "Could not reach the server. Make sure the backend server is running.",
       0
     );
   }
