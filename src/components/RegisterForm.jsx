@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
-import { emailOk, passwordError } from "@/lib/validators";
+import { emailOk, passwordError, urlOk } from "@/lib/validators";
 import AuthShell from "./AuthShell";
 import Field from "./Field";
 import PasswordInput from "./PasswordInput";
@@ -15,7 +15,7 @@ export default function RegisterForm() {
   const raw = useSearchParams().get("next") || "/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
-  const [values, setValues] = useState({ name: "", email: "", password: "" });
+  const [values, setValues] = useState({ name: "", email: "", photoURL: "", password: "" });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -29,6 +29,9 @@ export default function RegisterForm() {
     const found = {};
     if (values.name.trim().length < 2) found.name = "Enter your name (at least 2 letters).";
     if (!emailOk(values.email)) found.email = "Enter a valid email address, like name@example.com.";
+    if (values.photoURL.trim() && !urlOk(values.photoURL)) {
+      found.photoURL = "Enter a valid image link starting with http:// or https://.";
+    }
     const pw = passwordError(values.password);
     if (pw) found.password = pw;
     setErrors(found);
@@ -39,6 +42,7 @@ export default function RegisterForm() {
       name: values.name.trim(),
       email: values.email.trim(),
       password: values.password,
+      image: values.photoURL.trim() || undefined,
     });
     setBusy(false);
 
@@ -58,10 +62,13 @@ export default function RegisterForm() {
     >
       <form onSubmit={submit} noValidate className="space-y-5">
         <Field id="name" label="Full name" error={errors.name}>
-          <input id="name" autoComplete="name" value={values.name} onChange={set("name")} className={`input input-bordered w-full ${errors.name ? "input-error" : ""}`} />
+          <input id="name" autoComplete="name" value={values.name} onChange={set("name")} placeholder="Your full name" className={`input input-bordered w-full ${errors.name ? "input-error" : ""}`} />
         </Field>
         <Field id="email" label="Email" error={errors.email}>
-          <input id="email" type="email" autoComplete="email" value={values.email} onChange={set("email")} className={`input input-bordered w-full ${errors.email ? "input-error" : ""}`} />
+          <input id="email" type="email" autoComplete="email" value={values.email} onChange={set("email")} placeholder="name@example.com" className={`input input-bordered w-full ${errors.email ? "input-error" : ""}`} />
+        </Field>
+        <Field id="photoURL" label="Profile Photo URL (optional)" error={errors.photoURL} hint="Paste a link to your profile photo.">
+          <input id="photoURL" type="url" value={values.photoURL} onChange={set("photoURL")} placeholder="https://example.com/avatar.jpg" className={`input input-bordered w-full ${errors.photoURL ? "input-error" : ""}`} />
         </Field>
         <Field id="password" label="Password" error={errors.password} hint="At least 6 characters with one uppercase and one lowercase letter.">
           <PasswordInput id="password" autoComplete="new-password" value={values.password} onChange={set("password")} error={errors.password} />
