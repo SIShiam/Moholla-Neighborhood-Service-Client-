@@ -24,11 +24,13 @@ export function eventErrors(f, { allowSameDate } = {}) {
   const d = f.description.trim().length;
   if (d < 30 || d > 1000) e.description = `Describe the event in 30 to 1000 characters. You have written ${d}.`;
   if (!TYPE_NAMES.includes(f.eventType)) e.eventType = "Pick an event type from the list.";
-  if (!urlOk(f.thumbnail)) e.thumbnail = "Enter a full image link starting with http:// or https://.";
+  if (f.thumbnail && f.thumbnail.trim() && !urlOk(f.thumbnail)) {
+    e.thumbnail = "Enter a full image link starting with http:// or https://.";
+  }
   if (f.location.trim().length < 3) e.location = "Enter the place where people should meet.";
   const date = new Date(f.eventDate);
   if (!f.eventDate || Number.isNaN(date.getTime())) e.eventDate = "Choose a date and time.";
-  else if (date <= new Date() && !(allowSameDate && f.eventDate === allowSameDate))
+  else if (date.getTime() < Date.now() - 5 * 60 * 1000 && !(allowSameDate && f.eventDate === allowSameDate))
     e.eventDate = "The event date must be in the future.";
   const n = Number(f.volunteersNeeded);
   if (!Number.isInteger(n) || n < 1 || n > 1000) e.volunteersNeeded = "Enter a number between 1 and 1000.";

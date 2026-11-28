@@ -42,11 +42,22 @@ export default function EventForm({ initial, onSubmit, submitLabel, busyLabel })
     }
     setBusy(true);
     try {
+      const defaultCategoryPhotos = {
+        Cleanup: "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?auto=format&fit=crop&w=900&q=80",
+        Plantation: "https://images.unsplash.com/photo-1576085898323-218337e3e43c?auto=format&fit=crop&w=900&q=80",
+        Donation: "https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?auto=format&fit=crop&w=900&q=80",
+        "Food Distribution": "https://images.unsplash.com/photo-1578357078586-491adf1aa5ba?auto=format&fit=crop&w=900&q=80",
+        "Blood Drive": "https://images.unsplash.com/photo-1615461066841-6116e61058f4?auto=format&fit=crop&w=900&q=80",
+        Education: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80",
+        "Health Camp": "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=900&q=80",
+      };
+      const finalThumb = values.thumbnail.trim() || defaultCategoryPhotos[values.eventType] || defaultCategoryPhotos.Donation;
+
       await onSubmit({
         title: values.title.trim(),
         description: values.description.trim(),
         eventType: values.eventType,
-        thumbnail: values.thumbnail.trim(),
+        thumbnail: finalThumb,
         location: values.location.trim(),
         eventDate: new Date(values.eventDate).toISOString(),
         volunteersNeeded: Number(values.volunteersNeeded),
