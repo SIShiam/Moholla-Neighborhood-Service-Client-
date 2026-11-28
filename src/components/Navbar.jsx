@@ -86,7 +86,7 @@ export default function Navbar() {
             <>
               <div className="dropdown dropdown-end">
                 <div className="group relative">
-                  <button tabIndex={0} className="grid rounded-full ring-2 ring-primary/40 ring-offset-2 ring-offset-base-100 transition-transform hover:scale-105" aria-label="Open account menu">
+                  <button tabIndex={0} title={user.name} className="grid rounded-full ring-2 ring-primary/40 ring-offset-2 ring-offset-base-100 transition-transform hover:scale-105" aria-label="Open account menu">
                     <Avatar src={user.image} name={user.name} size={36} />
                   </button>
                   <span className="pointer-events-none absolute right-0 top-full z-50 mt-2 hidden whitespace-nowrap rounded-lg bg-neutral px-2.5 py-1 text-xs font-semibold text-neutral-content shadow-lg group-hover:block">
