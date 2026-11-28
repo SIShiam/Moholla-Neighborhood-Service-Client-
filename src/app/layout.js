@@ -6,6 +6,15 @@ import Footer from "@/components/Footer";
 export const metadata = {
   title: { default: "Moholla | Neighbourhood Service", template: "%s | Moholla" },
   description: "Find, host and join community service drives in your area of Dhaka: clothes distribution, tree planting, cleanups, blood camps and more.",
+  metadataBase: new URL("https://moholla-client.vercel.app"),
+  openGraph: {
+    title: "Moholla | Neighbourhood Service",
+    description: "Community service platform for Dhaka: find, host and join social development drives.",
+    url: "https://moholla-client.vercel.app",
+    siteName: "Mohollah",
+    locale: "en_US",
+    type: "website",
+  },
   icons: {
     icon: [
       { url: "/icon.png?v=3", type: "image/png" },
