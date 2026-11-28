@@ -84,7 +84,7 @@ export default function EventCard({ event }) {
         <div className="mt-auto pt-3 border-t border-base-200 flex items-center justify-between">
           <span className="text-xs text-base-content/50">Dhaka Mohollah</span>
           <Link href={`/events/${_id}`} className="btn btn-primary btn-sm rounded-full px-5 gap-1.5 font-bold shadow-md shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-            View Details <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+            View Event <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       </div>
